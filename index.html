@@ -1,0 +1,142 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JARVIS AI</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#050b18;color:#eaf7ff;
+ font-family:Arial,sans-serif;text-align:center;
+ min-height:100vh;padding:25px 16px;
+}
+h1{color:#20cfff;letter-spacing:5px;margin-top:30px}
+#status{color:#8daec2;margin:15px}
+.orb{
+ width:180px;height:180px;border-radius:50%;
+ border:3px solid #16cfff;margin:35px auto;
+ box-shadow:0 0 25px #00bfff, inset 0 0 25px #00bfff;
+ display:flex;align-items:center;justify-content:center;
+ animation:pulse 2s infinite;
+}
+.orb span{font-size:42px;color:#39dfff}
+@keyframes pulse{
+ 50%{box-shadow:0 0 50px #00bfff,inset 0 0 40px #00bfff}
+}
+#chat{
+ max-width:600px;margin:20px auto;height:230px;
+ overflow:auto;text-align:left;padding:15px;
+ border:1px solid #17617b;border-radius:14px;
+ background:#091525;
+}
+.msg{padding:10px;margin:8px 0;border-radius:10px}
+.me{background:#123d57;text-align:right}
+.bot{background:#102b35}
+input{
+ width:70%;padding:14px;border-radius:12px;
+ border:1px solid #168db5;background:#0b1b2b;
+ color:white;font-size:16px;
+}
+button{
+ padding:13px 17px;margin:6px;border:0;
+ border-radius:12px;background:#087da8;
+ color:white;font-size:15px;
+}
+button:active{background:#12bde8}
+</style>
+</head>
+<body>
+
+<h1>JARVIS AI</h1>
+<p>YOUR PERSONAL AI ASSISTANT</p>
+<div id="status">JARVIS SYSTEM ONLINE</div>
+
+<div class="orb"><span>J</span></div>
+
+<div id="chat">
+ <div class="msg bot">আসসালামু আলাইকুম! ❤️ আমি তোমার JARVIS। কী নিয়ে কথা বলবে?</div>
+</div>
+
+<input id="message" placeholder="এখানে কিছু লিখো...">
+<button onclick="sendMessage()">Send</button>
+<button onclick="listen()">🎙️ কথা বলো</button>
+
+<script>
+const API="https://jarvis-ai-brain-sxdy.onrender.com/chat";
+
+function addMessage(text,type){
+ const chat=document.getElementById("chat");
+ const div=document.createElement("div");
+ div.className="msg "+type;
+ div.textContent=text;
+ chat.appendChild(div);
+ chat.scrollTop=chat.scrollHeight;
+}
+
+async function sendMessage(){
+ const box=document.getElementById("message");
+ const message=box.value.trim();
+ if(!message)return;
+
+ addMessage(message,"me");
+ box.value="";
+ document.getElementById("status").textContent="JARVIS THINKING...";
+
+ try{
+  const response=await fetch(API,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({message})
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"Server error");
+
+  const answer=data.reply||data.response||data.message||
+   data.choices?.[0]?.message?.content||
+   "আমি উত্তর বুঝতে পারিনি। আবার বলবে?";
+
+  addMessage(answer,"bot");
+  speak(answer);
+  document.getElementById("status").textContent="JARVIS ONLINE";
+ }catch(error){
+  addMessage("সংযোগে সমস্যা হচ্ছে। সার্ভার ও API সেটিংস পরীক্ষা করতে হবে।","bot");
+  document.getElementById("status").textContent="CONNECTION ERROR";
+ }
+}
+
+function speak(text){
+ const speech=new SpeechSynthesisUtterance(text);
+ speech.lang="bn-BD";
+ speech.rate=0.92;
+ speech.pitch=1.12;
+ speechSynthesis.speak(speech);
+}
+
+function listen(){
+ const SpeechRecognition=window.SpeechRecognition||
+ window.webkitSpeechRecognition;
+ if(!SpeechRecognition){
+  alert("এই Chrome-এ Voice Recognition সমর্থিত নয়।");
+  return;
+ }
+ const recognition=new SpeechRecognition();
+ recognition.lang="bn-BD";
+ recognition.onstart=()=>document.getElementById("status").textContent="LISTENING...";
+ recognition.onresult=(event)=>{
+  document.getElementById("message").value=
+  event.results[0][0].transcript;
+  sendMessage();
+ };
+ recognition.onerror=()=>document.getElementById("status").textContent="VOICE ERROR";
+ recognition.onend=()=>document.getElementById("status").textContent="JARVIS ONLINE";
+ recognition.start();
+}
+
+document.getElementById("message").addEventListener("keydown",e=>{
+ if(e.key==="Enter")sendMessage();
+});
+</script>
+</body>
+</html>
