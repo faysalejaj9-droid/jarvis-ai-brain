@@ -15,23 +15,29 @@ app.post("/chat", async (req, res) => {
     const message = String(req.body.message || "");
 
     if (!message) {
-      return res.status(400).json({
-        error: "Message required"
-      });
+      return res.status(400).json({ error: "Message required" });
     }
 
     const response = await fetch(
-      "https://api.openai.com/v1/responses",
+      "https://api.groq.com/openai/v1/chat/completions",
       {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`,
+          "Authorization": `Bearer ${process.env.GROQ_API_KEY}`,
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          model: "gpt-4.1-mini",
-          instructions: "তুমি JARVIS AI। তুমি বাংলায় মিষ্টি, যত্নশীল, বুদ্ধিমান ও দুষ্টুমিভরা ভঙ্গিতে কথা বলবে। ব্যবহারকারীকে সাহায্য করবে।",
-          input: message
+          model: "openai/gpt-oss-20b",
+          messages: [
+            {
+              role: "system",
+              content: "তুমি JARVIS AI। বাংলায় মিষ্টি, যত্নশীল, বুদ্ধিমান ও বন্ধুসুলভ ভঙ্গিতে কথা বলবে।"
+            },
+            {
+              role: "user",
+              content: message
+            }
+          ]
         })
       }
     );
@@ -44,18 +50,12 @@ app.post("/chat", async (req, res) => {
       });
     }
 
-    const reply = (data.output || [])
-      .flatMap(item => item.content || [])
-      .filter(item => item.type === "output_text")
-      .map(item => item.text)
-      .join("\n");
+    const reply = data.choices?.[0]?.message?.content || "উত্তর পাওয়া যায়নি।";
 
     res.json({ reply });
 
   } catch (error) {
-    res.status(500).json({
-      error: "Server error"
-    });
+    res.status(500).json({ error: "Server error" });
   }
 });
 
